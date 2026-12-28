@@ -1,0 +1,122 @@
+server:
+  port: ${SERVER_PORT:9102}
+
+spring:
+
+  application:
+    name: microempresas
+
+#  profiles:
+#    active:
+#      - "prod"
+
+  config:
+    import: "optional:configserver:http://localhost:8888/"
+  cloud:
+    config:
+      profile: prod
+      refresh:
+        enabled: true # Permite buscar automaticamente as configurações atualizadas do servidor de configuração quando houver uma alteração, sem precisar reiniciar o aplicativo.
+      fail-fast: false
+      retry: # Este bloco de configuração define os parâmetros de retentativa, ou seja, como o cliente deve tentar novamente se a comunicação com o servidor de configuração falhar.
+        initial-interval: 3000 # Especifica o intervalo inicial entre as tentativas de retentativa. Neste exemplo, está definido como 3000 milissegundos (ou 3 segundos). Isso significa que o cliente esperará 3 segundos antes de tentar a primeira retentativa após uma falha na comunicação.
+        max-interval: 9000 # Define o intervalo máximo entre as tentativas de retentativa. Aqui, está definido como 9000 milissegundos (ou 9 segundos). Isso significa que o intervalo entre as tentativas aumentará progressivamente até atingir esse valor, se a retentativa for necessária várias vezes.
+        max-attempts: 5 # Especifica o número máximo de tentativas de retentativa que o cliente fará antes de desistir. Neste caso, está definido como 3. Isso significa que o cliente tentará novamente a comunicação com o servidor de configuração no máximo três vezes antes de desistir.
+
+  rabbitmq:
+    host: "localhost"
+    port: 5672
+    username: "guest"
+    password: "guest"
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:microempresas}?serverTimezone=UTC
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    sql-script-encoding: UTF-8
+    characterEncoding: UTF-8
+    hikari:
+      pool-name: poll_microempresas
+      maxLifetime: 1800000
+      connection-timeout: 40000
+#      idle-timeout: 300000 # Não possui efetividade quando usado com maximum-pool-size fixo.
+      maximum-pool-size: 2
+
+  jpa:
+    database: POSTGRESQL
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        use_sql_comments: true
+        type:
+          enumType:
+            type: pgsql_enum
+        jdbc:
+          log:
+            non_contextual_creation: true
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+    generate-ddl: true
+    show-sql: true
+
+#  sql: # Define scripts SQL a serem executados durante a inicialização do aplicativo. Ou seja, schema.sql disponível em resources
+#    init: # Configura o comportamento de inicialização.
+#      mode: always # Instrui o Spring a sempre executar o script de inicialização, mesmo que o schema do banco de dados já exista. No entanto, seja cauteloso com essa configuração, especialmente em ambientes de produção, pois pode sobrescrever dados existentes se o script fizer modificações. É recomendável usar uma abordagem mais seletiva como on_creation ou never, dependendo do seu caso de uso.
+
+
+management: # Este bloco define as configurações de gerenciamento da sua aplicação. Ele controla quais endpoints de gerenciamento estão disponíveis e como eles podem ser acessados.
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+#        include: health,refresh,busrefresh,shutdown,info,prometheus
+#        include: prometheus,auditevents,beans,caches,conditions,configprops,env,flyway,health,httpexchanges,info,integrationgraph,loggers,metrics,mappings,quartz,scheduledtasks,sessions,shutdown,startup,threaddump
+  health:
+    readiness-state:
+      enabled: true
+    liveness-state:
+      enabled: true
+  endpoint:
+    health:
+      probes:
+        enabled: true
+    shutdown:
+      enabled: true # Habilita o endpoint de desligamento, que permite encerrar a execução da aplicação através da interface web.
+  info:
+    env:
+      enabled: true # Habilita a exibição de informações de ambiente na página de informações do Management.
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+endpoints: # Este bloco define configurações adicionais para endpoints da aplicação.
+  shutdown: # Este sub-bloco define as configurações do endpoint de desligamento, que permite encerrar a execução da aplicação. A configuração enabled: true indica que o endpoint de desligamento está habilitado.
+    enabled: true
+
+eureka:
+  instance:
+    preferIpAddress: true # Define a preferência do cliente Eureka por utilizar o endereço IP ao invés do nome de host ao se registrar no Eureka Server.
+  client:
+    fetchRegistry: true # Habilita a busca por outros servidores Eureka pelo cliente. Isso permite que o cliente se sincronize com o registro de serviços mais recente, mesmo que o Eureka Server principal esteja indisponível.
+    registerWithEureka: true # Instrui o cliente Eureka para se registrar no Eureka Server, anunciando sua presença e disponibilidade para outros serviços.
+    serviceUrl:
+      defaultZone: http://localhost:8671/eureka/ # Define o URL base do Eureka Server para o qual o cliente se registrará e buscará informações de registro de serviços.
+
+info: # Este bloco define informações sobre a sua aplicação que serão exibidas em diferentes contextos, como a página de informações do Management e logs.
+  app:
+    name: "MicroEmpresas"
+    description: "Microsserviços para gerenciar Empresas (Pessoa Jurídica - PJ)."
+    version: "1.0.0.0"
+
+logging:
+  level:
+    microservices:
+      micro_empresas: DEBUG
+
+
